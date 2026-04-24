@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mission Planning Tool</title>
+<style>
+  :root {
+    --bg: #333333;
+    --panel: #4E4E4E;
+    --panel-2: #333333;
+    --panel-3: #4E4E4E;
+    --border: #4E4E4E;
+    --border-strong: #C1C1C1;
+    --divider: #D9D9D9;
+    --ink: #E5E5E5;
+    --ink-dim: #BBBBBB;
+    --ink-faint: #CCCCCC;
+    --accent: #96906F;
+    --accent-dim: #96906F;
+    --warn: #96906F;
+    --danger: #C1C1C1;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--panel);
+    border-bottom: 2px solid var(--accent);
+    padding: 16px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  header h1 {
+    margin: 0 0 10px 0;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  header h1 span { color: var(--accent); }
+  .mode-selector {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mode-btn {
+    background: var(--panel-2);
+    color: var(--ink-dim);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+  }
+  .mode-btn:hover {
+    color: var(--ink);
+    border-color: var(--accent-dim);
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: #333333;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  main {
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 18px;
+  }
+  .panel h2 {
+    margin: 0 0 14px 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  fieldset {
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    margin: 18px 0 14px 0;
+    padding: 14px 14px 12px 14px;
+    background: var(--panel-2);
+  }
+  legend {
+    margin-left: 10px;
+    padding: 2px 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .sub-group {
+    border-left: 2px solid var(--accent-dim);
+    padding: 6px 10px 4px 12px;
+    margin: 8px 0 10px 4px;
+    background: var(--panel-3);
+    border-radius: 0 3px 3px 0;
+  }
+  .sub-group-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--accent);
+    margin: 0 0 8px 0;
+    font-weight: 600;
+  }
+  .field {
+    margin-bottom: 10px;
+  }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-dim);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  label .hint {
+    color: var(--ink-dim);
+    font-weight: 400;
+    font-style: italic;
+    margin-left: 4px;
+    opacity: 0.7;
+  }
+  input[type="text"], input[type="date"], input[type="time"], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  textarea {
+    resize: vertical;
+    min-height: 50px;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .row-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  @media (max-width: 1300px) { .row-5 { grid-template-columns: 1fr 1fr; } }
+  .mode-section { display: none; }
+  .mode-section.active { display: block; }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  button.action {
+    background: var(--accent);
+    color: #333333;
+    border: 1px solid var(--accent);
+    padding: 9px 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  button.action:hover { filter: brightness(1.15); }
+  button.action.secondary {
+    background: transparent;
+    border-color: var(--border-strong);
+    color: var(--ink);
+    font-weight: 400;
+  }
+  button.action.secondary:hover { border-color: var(--accent); color: var(--accent); }
+  button.action.danger {
+    background: transparent;
+    border: 1px dashed var(--danger);
+    color: var(--ink-dim);
+    font-weight: 400;
+  }
+  button.action.danger:hover { border-style: solid; color: var(--ink); border-color: var(--ink); }
+
+  #output-panel { position: sticky; top: 100px; align-self: start; max-height: calc(100vh - 120px); overflow: auto; }
+  #output {
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px;
+    min-height: 200px;
+    max-height: 65vh;
+    overflow: auto;
+  }
+  #output:empty::before {
+    content: "Output will appear here after you click GENERATE.";
+    color: var(--ink-dim);
+    font-style: italic;
+  }
+  .output-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .classification-bar {
+    background: #333333;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    text-align: center;
+    padding: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    border-radius: 3px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #333333;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+  .note {
+    font-size: 11px;
+    color: var(--ink-dim);
+    font-style: italic;
+    margin-top: 4px;
+  }
+  .mode-desc {
+    font-size: 12px;
+    color: var(--ink-dim);
+    margin-bottom: 14px;
+    padding: 8px 12px;
+    background: var(--panel-2);
+    border-left: 3px solid var(--accent);
+    border-radius: 2px;
+  }
+  .taskorg-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 1.4fr) minmax(140px, 1.6fr) minmax(110px, 1.4fr) minmax(140px, 2fr) auto;
+    gap: 6px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+  @media (max-width: 900px) {
+    .taskorg-row { grid-template-columns: 1fr 1fr auto; grid-auto-rows: auto; }
+    .taskorg-row .to-comd, .taskorg-row .to-notes { grid-column: 1 / 3; }
+  }
+  .taskorg-row input, .taskorg-row select {
+    margin: 0;
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  .to-del {
+    background: var(--panel-2);
+    color: var(--danger);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0;
+    font-weight: 700;
+  }
+  .to-del:hover { background: var(--accent); color: #333333; border-color: var(--accent); }
+  .add-row-btn {
+    background: var(--panel-2);
+    color: var(--accent);
+    border: 1px dashed var(--accent-dim);
+    padding: 7px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+  .add-row-btn:hover { background: var(--accent); color: #333333; border-style: solid; font-weight: 700; }
+  .taskorg-hint {
+    display: grid;
+    grid-template-columns: minmax(110px, 1.4fr) minmax(140px, 1.6fr) minmax(110px, 1.4fr) minmax(140px, 2fr) auto;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 6px;
+    padding: 0 2px;
+  }
+  @media (max-width: 900px) { .taskorg-hint { display: none; } }
+  @media print {
+    body { background: #fff; color: #000; }
+    header, #input-panel, .output-actions { display: none; }
+    main { display: block; padding: 0; }
+    #output-panel { position: static; max-height: none; border: none; padding: 0; }
+    #output { background: #fff; color: #000; border: none; padding: 0; max-height: none; font-size: 11pt; }
+    .classification-bar { color: #000; border-color: #000; background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mission Planning Tool <span>— OPORD / CONOP / WARNO / FRAGO</span></h1>
+  <div class="mode-selector" id="mode-selector">
+    <button class="mode-btn" data-mode="warno">1. WARNO</button>
+    <button class="mode-btn" data-mode="conop">2. CONOP</button>
+    <button class="mode-btn active" data-mode="opord">3. Full OPORD (SMEAC)</button>
+    <button class="mode-btn" data-mode="frago">4. FRAGO</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="input-panel">
+    <h2>Input</h2>
+
+    <!-- Common header fields -->
+    <fieldset>
+      <legend>Header</legend>
+      <div class="row">
+        <div class="field">
+          <label>OP Name <span class="hint">(operation codename)</span></label>
+          <input type="text" id="op-name" placeholder="e.g. OP IRONHAND">
+        </div>
+        <div class="field">
+          <label>Order Reference <span class="hint">(order serial / number)</span></label>
+          <input type="text" id="order-ref" placeholder="e.g. OPORD 26-003">
+        </div>
+      </div>
+      <div class="row-3">
+        <div class="field">
+          <label>Issuing Unit</label>
+          <input type="text" id="issuing-unit" placeholder="e.g. C Plt, B Co, 1 LIR">
+        </div>
+        <div class="field">
+          <label>DTG (Date-Time Group)</label>
+          <input type="text" id="dtg" placeholder="e.g. 231400ZAPR26">
+        </div>
+        <div class="field">
+          <label>Reference / Map</label>
+          <input type="text" id="reference" placeholder="e.g. 1:50,000 sheet BAKERSVILLE">
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Task Organization — applies to all modes -->
+    <fieldset>
+      <legend>Task Organization — Units Involved</legend>
+      <p class="note">List every unit involved in this action. Group by role — this renders at the top of every order mode so subordinates can see the whole force structure at a glance.</p>
+      <div class="taskorg-hint">
+        <span>Unit</span><span>Role</span><span>Commander</span><span>Notes</span><span></span>
+      </div>
+      <div id="taskorg-rows"></div>
+      <button type="button" class="add-row-btn" id="taskorg-add-btn">+ Add Unit</button>
+    </fieldset>
+
+    <!-- ============ FULL OPORD ============ -->
+    <div class="mode-section active" data-mode="opord">
+      <div class="mode-desc">5-paragraph OPORD in SMEAC format. Each parenthetical prompt now has its own field. Blank fields are omitted from output.</div>
+
+      <fieldset>
+        <legend>1. Situation</legend>
+
+        <div class="sub-group">
+          <div class="sub-group-title">a. Enemy Forces</div>
+          <div class="field">
+            <label>(1) Composition <span class="hint">(unit type, size)</span></label>
+            <textarea id="o-enemy-composition" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(2) Disposition <span class="hint">(locations, formations)</span></label>
+            <textarea id="o-enemy-disposition" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(3) Strength <span class="hint">(personnel, equipment)</span></label>
+            <textarea id="o-enemy-strength" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(4) Recent Activities</label>
+            <textarea id="o-enemy-activities" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(5) MLCOA <span class="hint">(most likely course of action)</span></label>
+            <textarea id="o-enemy-mlcoa" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(6) MDCOA <span class="hint">(most dangerous course of action)</span></label>
+            <textarea id="o-enemy-mdcoa" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-group">
+          <div class="sub-group-title">b. Friendly Forces</div>
+          <div class="field">
+            <label>(1) Higher HQ Mission &amp; Intent <span class="hint">(two levels up where possible)</span></label>
+            <textarea id="o-friendly-higher" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(2) Adjacent Left</label>
+            <input type="text" id="o-friendly-left">
+          </div>
+          <div class="field">
+            <label>(3) Adjacent Right</label>
+            <input type="text" id="o-friendly-right">
+          </div>
+          <div class="field">
+            <label>(4) Forward / Forces in Contact</label>
+            <input type="text" id="o-friendly-forward">
+          </div>
+          <div class="field">
+            <label>(5) Rear / Reserve</label>
+            <input type="text" id="o-friendly-rear">
+          </div>
+          <div class="field">
+            <label>(6) Supporting Units <span class="hint">(fires, engineers, aviation, ISR)</span></label>
+            <textarea id="o-friendly-supporting" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-group">
+          <div class="sub-group-title">c. Attachments &amp; Detachments</div>
+          <div class="field">
+            <textarea id="o-attachments" rows="2"></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Mission</legend>
+        <p class="note">Fill the mission details below and a sentence will be auto-composed. Or enter a full mission statement that will override the composition.</p>
+
+        <div class="row-5">
+          <div class="field"><label>Who</label><input type="text" id="o-m-who" placeholder="C Pl"></div>
+          <div class="field"><label>What</label><input type="text" id="o-m-what" placeholder="conducts Area Recce"></div>
+          <div class="field"><label>When</label><input type="text" id="o-m-when" placeholder="NLT 231800ZAPR26"></div>
+          <div class="field"><label>Where</label><input type="text" id="o-m-where" placeholder="in and around BAKERSVILLE"></div>
+          <div class="field"><label>Why (Purpose)</label><input type="text" id="o-m-why" placeholder="i.o.t. confirm enemy presence"></div>
+        </div>
+
+        <div class="field" style="margin-top:10px;">
+          <label>Full mission statement <span class="hint">(optional — overrides the 5 W composition)</span></label>
+          <textarea id="o-mission" rows="2"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Execution</legend>
+
+        <div class="sub-group">
+          <div class="sub-group-title">a. Commander's Intent</div>
+          <div class="field">
+            <label>(1) Purpose</label>
+            <textarea id="o-intent-purpose" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(2) Key Tasks</label>
+            <textarea id="o-intent-keytasks" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(3) End State</label>
+            <textarea id="o-intent-endstate" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-group">
+          <div class="sub-group-title">b. Concept of Operations / Scheme of Maneuver</div>
+          <div class="field">
+            <label>Phases &amp; Timings</label>
+            <textarea id="o-scheme" rows="5" placeholder="e.g.&#10;PHASE 1 (Preparation) 0500 — PCCs, orders&#10;PHASE 2 (Movement) 0600 — Depart to PP GULF&#10;PHASE 3 (Actions on Obj) 1000 — Occupy ORP, recce&#10;PHASE 4 (Consolidation) 1800 — Report &amp; consolidate"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-group">
+          <div class="sub-group-title">c. Tasks to Subordinate Units</div>
+          <div class="field">
+            <label>One unit per line <span class="hint">(use UNIT — TASK format)</span></label>
+            <textarea id="o-tasks" rows="4" placeholder="e.g.&#10;1 Sect — Recce team North&#10;2 Sect — Recce team South&#10;3 Sect — ORP security &amp; QRF"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-group">
+          <div class="sub-group-title">d. Coordinating Instructions</div>
+          <div class="field">
+            <label>(1) Priority Intelligence Requirements (PIRs)</label>
+            <textarea id="o-coord-pirs" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(2) Key Timings</label>
+            <textarea id="o-coord-timings" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(3) Control Measures <span class="hint">(phase lines, checkpoints, boundaries)</span></label>
+            <textarea id="o-coord-controls" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(4) Rules of Engagement (ROE)</label>
+            <textarea id="o-coord-roe" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(5) Contingency</label>
+            <textarea id="o-coord-contingency" rows="2"></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>4. Service Support</legend>
+
+        <div class="sub-group">
+          <div class="sub-group-title">a. Logistics</div>
+          <div class="row">
+            <div class="field"><label>(1) Ammunition</label><input type="text" id="o-log-ammo"></div>
+            <div class="field"><label>(2) Water</label><input type="text" id="o-log-water"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label>(3) Rations</label><input type="text" id="o-log-rations"></div>
+            <div class="field"><label>(4) Fuel / Batteries</label><input type="text" id="o-log-fuel"></div>
+          </div>
+          <div class="field">
+            <label>(5) Resupply Plan</label>
+            <textarea id="o-log-resupply" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-group">
+          <div class="sub-group-title">b. Medical / CASEVAC</div>
+          <div class="field">
+            <label>(1) Casualty Collection Point (CCP)</label>
+            <input type="text" id="o-med-ccp">
+          </div>
+          <div class="field">
+            <label>(2) CASEVAC Procedure</label>
+            <textarea id="o-med-casevac" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>(3) MEDEVAC Request Channel / Freq</label>
+            <input type="text" id="o-med-medevac">
+          </div>
+          <div class="field">
+            <label>(4) Team Medic / BCDs</label>
+            <input type="text" id="o-med-cls">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>5. Command &amp; Signal</legend>
+
+        <div class="sub-group">
+          <div class="sub-group-title">a. Command</div>
+          <div class="field">
+            <label>(1) Commander's Location</label>
+            <input type="text" id="o-cmd-loc">
+          </div>
+          <div class="field">
+            <label>(2) 2IC Location</label>
+            <input type="text" id="o-cmd-2ic">
+          </div>
+          <div class="field">
+            <label>(3) Succession of Command</label>
+            <textarea id="o-cmd-succession" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="sub-group">
+          <div class="sub-group-title">b. Signal</div>
+          <div class="field">
+            <label>(1) Callsigns</label>
+            <textarea id="o-sig-callsigns" rows="2" placeholder="e.g. HHQ: CHECKMATE | Coy: BREAKER | Plt: BREAKER C"></textarea>
+          </div>
+          <div class="row">
+            <div class="field"><label>(2) Primary Frequency</label><input type="text" id="o-sig-primary"></div>
+            <div class="field"><label>(3) Alternate Frequency</label><input type="text" id="o-sig-alt"></div>
+          </div>
+          <div class="field">
+            <label>(4) PACE Plan <span class="hint">(Primary/Alternate/Contingency/Emergency)</span></label>
+            <input type="text" id="o-sig-pace" placeholder="e.g. P-VHF, A-HF, C-Runner, E-Return to RAVENSVILLE">
+          </div>
+          <div class="field">
+            <label>(5) Code Words / Reporting</label>
+            <textarea id="o-sig-codewords" rows="2"></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Desired End State</legend>
+        <div class="field">
+          <textarea id="o-endstate" rows="2"></textarea>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- ============ CONOP ============ -->
+    <div class="mode-section" data-mode="conop">
+      <div class="mode-desc">Concept of Operations — the commander's framework. Focus on intent, scheme of maneuver and end state. Use this to brief up or to feed into a full OPORD later.</div>
+
+      <fieldset>
+        <legend>Situation</legend>
+        <div class="sub-group">
+          <div class="sub-group-title">Enemy</div>
+          <div class="field">
+            <label>Enemy picture <span class="hint">(1–3 lines)</span></label>
+            <textarea id="c-sit-enemy" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="sub-group">
+          <div class="sub-group-title">Friendly</div>
+          <div class="field">
+            <label>Friendly picture <span class="hint">(1–3 lines)</span></label>
+            <textarea id="c-sit-friendly" rows="2"></textarea>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Intent</legend>
+        <div class="sub-group">
+          <div class="sub-group-title">Commander's Intent</div>
+          <div class="field"><label>(1) Purpose</label><textarea id="c-intent-purpose" rows="2"></textarea></div>
+          <div class="field"><label>(2) Key Tasks</label><textarea id="c-intent-keytasks" rows="2"></textarea></div>
+          <div class="field"><label>(3) End State</label><textarea id="c-intent-endstate" rows="2"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Mission</legend>
+        <div class="row-5">
+          <div class="field"><label>Who</label><input type="text" id="c-m-who"></div>
+          <div class="field"><label>What</label><input type="text" id="c-m-what"></div>
+          <div class="field"><label>When</label><input type="text" id="c-m-when"></div>
+          <div class="field"><label>Where</label><input type="text" id="c-m-where"></div>
+          <div class="field"><label>Why</label><input type="text" id="c-m-why"></div>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label>Full mission statement <span class="hint">(optional — overrides)</span></label>
+          <textarea id="c-mission" rows="2"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Scheme of Maneuver</legend>
+        <div class="field">
+          <label>Phases / Timings</label>
+          <textarea id="c-scheme" rows="6" placeholder="e.g.&#10;0500 — PCCs &amp; orders&#10;0600 — Move to PP GULF&#10;0800 — Move via west then south to PP STREAM&#10;1000 — Occupy ORP, leaders recce&#10;1800 — SPOTREP to HHQ"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contingency</legend>
+        <div class="sub-group">
+          <div class="sub-group-title">Actions On</div>
+          <div class="field"><label>(1) Loss of Comms</label><textarea id="c-cont-comms" rows="2"></textarea></div>
+          <div class="field"><label>(2) No Return / Overdue</label><textarea id="c-cont-overdue" rows="2"></textarea></div>
+          <div class="field"><label>(3) Compromise / Contact</label><textarea id="c-cont-compromise" rows="2"></textarea></div>
+          <div class="field"><label>(4) Other</label><textarea id="c-cont-other" rows="2"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Signal</legend>
+        <div class="sub-group">
+          <div class="sub-group-title">Comms Plan</div>
+          <div class="field"><label>(1) Callsigns</label><textarea id="c-sig-callsigns" rows="2" placeholder="HHQ / Coy / Plt / Obj callsigns"></textarea></div>
+          <div class="row">
+            <div class="field"><label>(2) Primary Freq</label><input type="text" id="c-sig-primary"></div>
+            <div class="field"><label>(3) Alt Freq</label><input type="text" id="c-sig-alt"></div>
+          </div>
+          <div class="field"><label>(4) Code Words</label><textarea id="c-sig-codewords" rows="2"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Desired End State</legend>
+        <div class="field">
+          <textarea id="c-endstate" rows="2"></textarea>
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- ============ WARNO ============ -->
+    <div class="mode-section" data-mode="warno">
+      <div class="mode-desc">Warning Order — alerts subordinates to prepare. Sent early so parallel planning can begin. Full OPORD follows.</div>
+
+      <fieldset>
+        <legend>1. Situation</legend>
+        <div class="sub-group">
+          <div class="sub-group-title">Enemy</div>
+          <div class="field"><textarea id="w-sit-enemy" rows="2" placeholder="Short enemy highlights (2–3 lines)"></textarea></div>
+        </div>
+        <div class="sub-group">
+          <div class="sub-group-title">Friendly</div>
+          <div class="field"><textarea id="w-sit-friendly" rows="2" placeholder="Higher mission &amp; adjacent units"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Mission (Anticipated)</legend>
+        <div class="field">
+          <textarea id="w-mission" rows="2" placeholder="Anticipated mission (full OPORD to follow)"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. General Instructions</legend>
+        <div class="sub-group">
+          <div class="sub-group-title">Timings</div>
+          <div class="row">
+            <div class="field"><label>Earliest Move (NET)</label><input type="text" id="w-net" placeholder="e.g. 240600ZAPR26"></div>
+            <div class="field"><label>No Later Than (NLT)</label><input type="text" id="w-nlt" placeholder="e.g. 241400ZAPR26"></div>
+          </div>
+          <div class="field"><label>Orders Group Brief <span class="hint">(time &amp; location)</span></label>
+            <input type="text" id="w-orders" placeholder="e.g. 240500ZAPR26, Coy CP"></div>
+          <div class="field"><label>Rehearsal Time</label><input type="text" id="w-rehearsal"></div>
+        </div>
+        <div class="sub-group">
+          <div class="sub-group-title">Prep</div>
+          <div class="field"><label>Uniform / Load</label><textarea id="w-uniform" rows="2"></textarea></div>
+          <div class="field"><label>Special Equipment</label><textarea id="w-equipment" rows="2"></textarea></div>
+          <div class="field"><label>Task Organization <span class="hint">(if changed)</span></label><textarea id="w-taskorg" rows="2"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>4. Specific Instructions</legend>
+        <div class="field"><label>Recce Tasks</label><textarea id="w-spec-recce" rows="2"></textarea></div>
+        <div class="field"><label>Rehearsal Priorities</label><textarea id="w-spec-rehearsal" rows="2"></textarea></div>
+        <div class="field"><label>Logistics Preparation</label><textarea id="w-spec-logistics" rows="2"></textarea></div>
+        <div class="field"><label>Other Coordination</label><textarea id="w-spec-other" rows="2"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Acknowledge</legend>
+        <div class="field">
+          <input type="text" id="w-ack" placeholder="e.g. Ack receipt NLT 240400ZAPR26">
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- ============ FRAGO ============ -->
+    <div class="mode-section" data-mode="frago">
+      <div class="mode-desc">Fragmentary Order — changes only. Reference the parent OPORD and list deltas. Anything not changed remains in effect.</div>
+
+      <fieldset>
+        <legend>Reference</legend>
+        <div class="row">
+          <div class="field">
+            <label>Parent OPORD / Reference</label>
+            <input type="text" id="f-parent" placeholder="e.g. OPORD 24-003 (OP IRONHAND)">
+          </div>
+          <div class="field">
+            <label>FRAGO Number</label>
+            <input type="text" id="f-number" placeholder="e.g. FRAGO 01">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>1. Situation — Changes</legend>
+        <div class="field"><label>Enemy changes</label><textarea id="f-sit-enemy" rows="2"></textarea></div>
+        <div class="field"><label>Friendly changes</label><textarea id="f-sit-friendly" rows="2"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Mission — Changes</legend>
+        <div class="field">
+          <textarea id="f-mission" rows="2" placeholder="New or amended mission (leave blank = NO CHANGE)"></textarea>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Execution — Changes</legend>
+        <div class="field"><label>Task Organization</label><textarea id="f-exe-taskorg" rows="2"></textarea></div>
+        <div class="field"><label>Scheme of Maneuver</label><textarea id="f-exe-scheme" rows="2"></textarea></div>
+        <div class="field"><label>Tasks to Subordinates</label><textarea id="f-exe-tasks" rows="2"></textarea></div>
+        <div class="field"><label>Coordinating Instructions</label><textarea id="f-exe-coord" rows="2"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>4. Service Support — Changes</legend>
+        <div class="field"><label>Logistics</label><textarea id="f-sus-log" rows="2"></textarea></div>
+        <div class="field"><label>Medical / CASEVAC</label><textarea id="f-sus-med" rows="2"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>5. Command &amp; Signal — Changes</legend>
+        <div class="field"><label>Command</label><textarea id="f-cs-command" rows="2"></textarea></div>
+        <div class="field"><label>Signal <span class="hint">(callsigns, freq, code words)</span></label><textarea id="f-cs-signal" rows="2"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Acknowledge</legend>
+        <div class="field">
+          <input type="text" id="f-ack" placeholder="e.g. Ack by all subordinate CS">
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="actions">
+      <button class="action" id="generate-btn">Generate</button>
+      <button class="action secondary" id="load-example-btn">Load Example (Bakersville)</button>
+      <button class="action danger" id="clear-btn">Clear Form</button>
+    </div>
+  </section>
+
+  <section class="panel" id="output-panel">
+    <h2>Output</h2>
+    <div class="classification-bar" id="output-classification">EXERCISE // TRAINING</div>
+    <div id="output"></div>
+    <div class="output-actions">
+      <button class="action" id="copy-btn">Copy</button>
+      <button class="action secondary" id="download-txt-btn">Download .txt</button>
+      <button class="action secondary" id="download-md-btn">Download .md</button>
+      <button class="action secondary" id="print-btn">Print</button>
+    </div>
+    <p class="note">Tip: &quot;Print&quot; produces a clean, plain-text page suitable for saving as PDF or pasting into Word.</p>
+  </section>
+</main>
+
+<div class="toast" id="toast">Copied</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ========== Mode switching ==========
+  const modeButtons = document.querySelectorAll('.mode-btn');
+  const modeSections = document.querySelectorAll('.mode-section');
+  let currentMode = 'opord';
+
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentMode = btn.dataset.mode;
+      modeButtons.forEach(b => b.classList.toggle('active', b === btn));
+      modeSections.forEach(s => s.classList.toggle('active', s.dataset.mode === currentMode));
+    });
+  });
+
+  // ========== Task Organization (dynamic rows) ==========
+  const TASKORG_ROLES = [
+    'Main Effort',
+    'Supporting Effort',
+    'Assault Team',
+    'Inner Cordon',
+    'Outer Cordon',
+    'Reserve',
+    'HQ Element',
+    'Attachment',
+    'Detachment',
+    'In Direct Support',
+    'In General Support',
+    'Other',
+  ];
+
+  function createTaskOrgRow(data) {
+    data = data || {};
+    const row = document.createElement('div');
+    row.className = 'taskorg-row';
+    const name = document.createElement('input');
+    name.type = 'text'; name.className = 'to-name'; name.placeholder = 'Unit (e.g. 2 Sect)';
+    name.value = data.name || '';
+    const role = document.createElement('select');
+    role.className = 'to-role';
+    TASKORG_ROLES.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r; opt.textContent = r;
+      role.appendChild(opt);
+    });
+    role.value = data.role || 'Main Effort';
+    const comd = document.createElement('input');
+    comd.type = 'text'; comd.className = 'to-comd'; comd.placeholder = 'Commander (e.g. Cpl SMITH)';
+    comd.value = data.comd || '';
+    const notes = document.createElement('input');
+    notes.type = 'text'; notes.className = 'to-notes'; notes.placeholder = 'Role / notes (optional)';
+    notes.value = data.notes || '';
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'to-del'; del.textContent = '×'; del.title = 'Remove this unit';
+    del.addEventListener('click', () => row.remove());
+    row.appendChild(name);
+    row.appendChild(role);
+    row.appendChild(comd);
+    row.appendChild(notes);
+    row.appendChild(del);
+    return row;
+  }
+  function addTaskOrgRow(data) {
+    document.getElementById('taskorg-rows').appendChild(createTaskOrgRow(data));
+  }
+  function clearTaskOrgRows() {
+    document.getElementById('taskorg-rows').innerHTML = '';
+  }
+  function collectTaskOrg() {
+    const rows = document.querySelectorAll('#taskorg-rows .taskorg-row');
+    return Array.from(rows).map(r => ({
+      name:  r.querySelector('.to-name').value.trim(),
+      role:  r.querySelector('.to-role').value,
+      comd:  r.querySelector('.to-comd').value.trim(),
+      notes: r.querySelector('.to-notes').value.trim(),
+    })).filter(u => u.name);
+  }
+  function renderTaskOrg(titleOverride) {
+    const units = collectTaskOrg();
+    if (units.length === 0) return '';
+    const grouped = {};
+    units.forEach(u => { (grouped[u.role] = grouped[u.role] || []).push(u); });
+    let out = (titleOverride || 'TASK ORGANIZATION') + '\n';
+    TASKORG_ROLES.forEach(role => {
+      if (grouped[role]) {
+        out += `   ${role}:\n`;
+        grouped[role].forEach(u => {
+          let line = `      • ${u.name}`;
+          if (u.comd) line += ` (${u.comd})`;
+          if (u.notes) line += ` — ${u.notes}`;
+          out += line + '\n';
+        });
+      }
+    });
+    return out + '\n';
+  }
+
+  // Seed one empty row so users see the interface
+  document.getElementById('taskorg-add-btn').addEventListener('click', () => addTaskOrgRow());
+  addTaskOrgRow(); // initial empty row
+
+  // ========== Helpers ==========
+  const v = (id) => (document.getElementById(id)?.value || '').trim();
+  const indent = (text, pad) => { pad = pad || '      '; return text.split('\n').map(l => pad + l).join('\n'); };
+
+  // Render a labeled sub-paragraph (numbered). Returns empty string if value is empty.
+  function subpara(num, label, value, basePad) {
+    basePad = basePad || '      ';
+    if (!value) return '';
+    const header = `${basePad}(${num}) ${label}:`;
+    // Single-line values go inline; multi-line indent under the header
+    if (!value.includes('\n') && value.length < 80) {
+      return `${header} ${value}\n`;
+    }
+    return `${header}\n${indent(value, basePad + '    ')}\n`;
+  }
+
+  // Render a group: header line + list of subparas. Returns empty if no subparas have content.
+  function group(header, subparas) {
+    const filled = subparas.filter(s => s.length > 0);
+    if (filled.length === 0) return '';
+    return header + '\n' + filled.join('');
+  }
+
+  const heading = (text) => text.toUpperCase();
+  function hr() { return '═'.repeat(72); }
+  function thin() { return '─'.repeat(72); }
+
+  const CLASSIFICATION = 'EXERCISE // TRAINING';
+
+  function headerBlock() {
+    const op = v('op-name');
+    const ordRef = v('order-ref');
+    const unit = v('issuing-unit');
+    const dtg = v('dtg');
+    const ref = v('reference');
+    let out = '';
+    out += CLASSIFICATION + '\n';
+    out += hr() + '\n';
+    if (op)     out += `OPERATION:     ${op}\n`;
+    if (ordRef) out += `ORDER REF:     ${ordRef}\n`;
+    if (unit)   out += `ISSUING UNIT:  ${unit}\n`;
+    if (dtg)    out += `DTG:           ${dtg}\n`;
+    if (ref)    out += `REFERENCE:     ${ref}\n`;
+    out += hr() + '\n';
+    return out;
+  }
+
+  function footerBlock() {
+    return '\n' + hr() + '\n' + CLASSIFICATION + '\n';
+  }
+
+  // Compose mission statement from 5 W's (for OPORD and CONOP)
+  function composeMission(prefix, overrideId) {
+    const override = v(overrideId);
+    if (override) return override;
+    const who = v(prefix + '-who');
+    const what = v(prefix + '-what');
+    const when = v(prefix + '-when');
+    const where = v(prefix + '-where');
+    const why = v(prefix + '-why');
+    const parts = [who, what, when, where, why].filter(Boolean);
+    if (parts.length === 0) return '';
+    // Simple composition: Who What When Where Why.
+    let s = parts.join(' ');
+    if (!/[.!?]$/.test(s)) s += '.';
+    return s;
+  }
+
+  // ========== Generators ==========
+  function genOPORD() {
+    let out = headerBlock();
+    out += '\n' + heading('OPERATION ORDER (OPORD) — SMEAC FORMAT') + '\n\n';
+
+    out += renderTaskOrg();
+
+    // 1. SITUATION
+    out += '1. SITUATION\n';
+
+    const enemyParas = [
+      subpara(1, 'Composition',        v('o-enemy-composition')),
+      subpara(2, 'Disposition',        v('o-enemy-disposition')),
+      subpara(3, 'Strength',           v('o-enemy-strength')),
+      subpara(4, 'Recent Activities',  v('o-enemy-activities')),
+      subpara(5, 'MLCOA',              v('o-enemy-mlcoa')),
+      subpara(6, 'MDCOA',              v('o-enemy-mdcoa')),
+    ];
+    const enemyBlock = group('   a. Enemy Forces', enemyParas);
+    out += enemyBlock || '   a. Enemy Forces\n       (none stated)\n';
+    out += '\n';
+
+    const friendlyParas = [
+      subpara(1, 'Higher HQ Mission & Intent', v('o-friendly-higher')),
+      subpara(2, 'Adjacent Left',              v('o-friendly-left')),
+      subpara(3, 'Adjacent Right',             v('o-friendly-right')),
+      subpara(4, 'Forward / Forces in Contact',v('o-friendly-forward')),
+      subpara(5, 'Rear / Reserve',             v('o-friendly-rear')),
+      subpara(6, 'Supporting Units',           v('o-friendly-supporting')),
+    ];
+    const friendlyBlock = group('   b. Friendly Forces', friendlyParas);
+    out += friendlyBlock || '   b. Friendly Forces\n       (none stated)\n';
+    out += '\n';
+
+    const attachments = v('o-attachments');
+    if (attachments) {
+      out += '   c. Attachments & Detachments\n';
+      out += indent(attachments) + '\n\n';
+    }
+
+    // 2. MISSION
+    out += '2. MISSION\n';
+    const mission = composeMission('o-m', 'o-mission');
+    out += mission ? indent(mission) + '\n' : '       (mission not specified)\n';
+    out += '\n';
+
+    // 3. EXECUTION
+    out += '3. EXECUTION\n';
+
+    const intentParas = [
+      subpara(1, 'Purpose',   v('o-intent-purpose')),
+      subpara(2, 'Key Tasks', v('o-intent-keytasks')),
+      subpara(3, 'End State', v('o-intent-endstate')),
+    ];
+    const intentBlock = group('   a. Commander\'s Intent', intentParas);
+    if (intentBlock) out += intentBlock + '\n';
+
+    const scheme = v('o-scheme');
+    if (scheme) {
+      out += '   b. Concept of Operations / Scheme of Maneuver\n';
+      out += indent(scheme) + '\n\n';
+    }
+
+    const tasks = v('o-tasks');
+    if (tasks) {
+      out += '   c. Tasks to Subordinate Units\n';
+      out += indent(tasks) + '\n\n';
+    }
+
+    const coordParas = [
+      subpara(1, 'Priority Intelligence Requirements (PIRs)', v('o-coord-pirs')),
+      subpara(2, 'Key Timings',       v('o-coord-timings')),
+      subpara(3, 'Control Measures',  v('o-coord-controls')),
+      subpara(4, 'Rules of Engagement', v('o-coord-roe')),
+      subpara(5, 'Contingency',       v('o-coord-contingency')),
+    ];
+    const coordBlock = group('   d. Coordinating Instructions', coordParas);
+    if (coordBlock) out += coordBlock + '\n';
+
+    // 4. SERVICE SUPPORT
+    out += '4. SERVICE SUPPORT\n';
+
+    const logParas = [
+      subpara(1, 'Ammunition',       v('o-log-ammo')),
+      subpara(2, 'Water',            v('o-log-water')),
+      subpara(3, 'Rations',          v('o-log-rations')),
+      subpara(4, 'Fuel / Batteries', v('o-log-fuel')),
+      subpara(5, 'Resupply Plan',    v('o-log-resupply')),
+    ];
+    const logBlock = group('   a. Logistics', logParas);
+    if (logBlock) out += logBlock + '\n';
+
+    const medParas = [
+      subpara(1, 'Casualty Collection Point (CCP)', v('o-med-ccp')),
+      subpara(2, 'CASEVAC Procedure',               v('o-med-casevac')),
+      subpara(3, 'MEDEVAC Channel / Freq',          v('o-med-medevac')),
+      subpara(4, 'Team Medic / BCDs',               v('o-med-cls')),
+    ];
+    const medBlock = group('   b. Medical / CASEVAC', medParas);
+    if (medBlock) out += medBlock + '\n';
+
+    if (!logBlock && !medBlock) out += '       (none stated)\n\n';
+
+    // 5. COMMAND & SIGNAL
+    out += '5. COMMAND & SIGNAL\n';
+
+    const cmdParas = [
+      subpara(1, 'Commander\'s Location',   v('o-cmd-loc')),
+      subpara(2, '2IC Location',            v('o-cmd-2ic')),
+      subpara(3, 'Succession of Command',   v('o-cmd-succession')),
+    ];
+    const cmdBlock = group('   a. Command', cmdParas);
+    if (cmdBlock) out += cmdBlock + '\n';
+
+    const sigParas = [
+      subpara(1, 'Callsigns',           v('o-sig-callsigns')),
+      subpara(2, 'Primary Frequency',   v('o-sig-primary')),
+      subpara(3, 'Alternate Frequency', v('o-sig-alt')),
+      subpara(4, 'PACE Plan',           v('o-sig-pace')),
+      subpara(5, 'Code Words / Reporting', v('o-sig-codewords')),
+    ];
+    const sigBlock = group('   b. Signal', sigParas);
+    if (sigBlock) out += sigBlock + '\n';
+
+    if (!cmdBlock && !sigBlock) out += '       (none stated)\n';
+
+    const endstate = v('o-endstate');
+    if (endstate) {
+      out += thin() + '\n';
+      out += 'DESIRED END STATE\n' + indent(endstate) + '\n';
+    }
+
+    out += footerBlock();
+    return out;
+  }
+
+  function genCONOP() {
+    let out = headerBlock();
+    out += '\n' + heading('CONCEPT OF OPERATIONS (CONOP)') + '\n\n';
+
+    out += renderTaskOrg();
+
+    // Situation
+    const sitEnemy = v('c-sit-enemy');
+    const sitFriendly = v('c-sit-friendly');
+    if (sitEnemy || sitFriendly) {
+      out += 'SITUATION\n';
+      if (sitEnemy)    out += '   Enemy:    ' + sitEnemy + '\n';
+      if (sitFriendly) out += '   Friendly: ' + sitFriendly + '\n';
+      out += '\n';
+    }
+
+    // Intent
+    const intentParas = [
+      subpara(1, 'Purpose',   v('c-intent-purpose'), '   '),
+      subpara(2, 'Key Tasks', v('c-intent-keytasks'), '   '),
+      subpara(3, 'End State', v('c-intent-endstate'), '   '),
+    ];
+    const intentBlock = group('INTENT', intentParas);
+    if (intentBlock) out += intentBlock + '\n';
+
+    // Mission
+    const mission = composeMission('c-m', 'c-mission');
+    if (mission) out += 'MISSION\n   ' + mission + '\n\n';
+
+    // Scheme
+    const scheme = v('c-scheme');
+    if (scheme) out += 'SCHEME OF MANEUVER\n' + indent(scheme, '   ') + '\n\n';
+
+    // Contingency
+    const contParas = [
+      subpara(1, 'Loss of Comms',       v('c-cont-comms'), '   '),
+      subpara(2, 'No Return / Overdue', v('c-cont-overdue'), '   '),
+      subpara(3, 'Compromise / Contact',v('c-cont-compromise'), '   '),
+      subpara(4, 'Other',               v('c-cont-other'), '   '),
+    ];
+    const contBlock = group('CONTINGENCY', contParas);
+    if (contBlock) out += contBlock + '\n';
+
+    // Signal
+    const sigParas = [
+      subpara(1, 'Callsigns',         v('c-sig-callsigns'), '   '),
+      subpara(2, 'Primary Freq',      v('c-sig-primary'), '   '),
+      subpara(3, 'Alternate Freq',    v('c-sig-alt'), '   '),
+      subpara(4, 'Code Words',        v('c-sig-codewords'), '   '),
+    ];
+    const sigBlock = group('SIGNAL', sigParas);
+    if (sigBlock) out += sigBlock + '\n';
+
+    const endstate = v('c-endstate');
+    if (endstate) out += 'DESIRED END STATE\n' + indent(endstate, '   ') + '\n';
+
+    out += footerBlock();
+    return out;
+  }
+
+  function genWARNO() {
+    let out = headerBlock();
+    out += '\n' + heading('WARNING ORDER (WARNO)') + '\n\n';
+
+    out += renderTaskOrg();
+
+    // 1. Situation
+    const sitEnemy = v('w-sit-enemy');
+    const sitFriendly = v('w-sit-friendly');
+    out += '1. SITUATION\n';
+    if (sitEnemy)    out += '   a. Enemy:    ' + sitEnemy + '\n';
+    if (sitFriendly) out += '   b. Friendly: ' + sitFriendly + '\n';
+    if (!sitEnemy && !sitFriendly) out += '       (none stated)\n';
+    out += '\n';
+
+    // 2. Mission
+    const mission = v('w-mission');
+    out += '2. MISSION (ANTICIPATED)\n';
+    out += mission ? indent(mission) + '\n' : '       (TBC — full OPORD to follow)\n';
+    out += '\n';
+
+    // 3. General Instructions
+    out += '3. GENERAL INSTRUCTIONS\n';
+    const timingParas = [
+      subpara(1, 'Earliest Move (NET)',   v('w-net')),
+      subpara(2, 'No Later Than (NLT)',   v('w-nlt')),
+      subpara(3, 'Orders Group Brief',    v('w-orders')),
+      subpara(4, 'Rehearsal Time',        v('w-rehearsal')),
+    ];
+    const timingBlock = group('   a. Timings', timingParas);
+    if (timingBlock) out += timingBlock + '\n';
+
+    const prepParas = [
+      subpara(1, 'Uniform / Load',      v('w-uniform')),
+      subpara(2, 'Special Equipment',   v('w-equipment')),
+      subpara(3, 'Task Organization',   v('w-taskorg')),
+    ];
+    const prepBlock = group('   b. Preparation', prepParas);
+    if (prepBlock) out += prepBlock + '\n';
+
+    if (!timingBlock && !prepBlock) out += '       (none stated)\n\n';
+
+    // 4. Specific Instructions
+    out += '4. SPECIFIC INSTRUCTIONS\n';
+    const specParas = [
+      subpara(1, 'Recce Tasks',            v('w-spec-recce')),
+      subpara(2, 'Rehearsal Priorities',   v('w-spec-rehearsal')),
+      subpara(3, 'Logistics Preparation',  v('w-spec-logistics')),
+      subpara(4, 'Other Coordination',     v('w-spec-other')),
+    ];
+    const specBlock = specParas.filter(s => s).join('');
+    out += specBlock || '       (none stated)\n';
+    out += '\n';
+
+    const ack = v('w-ack');
+    if (ack) out += 'ACKNOWLEDGE: ' + ack + '\n';
+
+    out += footerBlock();
+    return out;
+  }
+
+  function genFRAGO() {
+    let out = headerBlock();
+    const parent = v('f-parent');
+    const num = v('f-number');
+
+    const title = (num ? num + ' — ' : '') + 'FRAGMENTARY ORDER (FRAGO)';
+    out += '\n' + heading(title) + '\n';
+    if (parent) out += 'REFERENCE: ' + parent + '\n';
+    out += '\nNOTE: Only changes are listed. All other elements of the reference OPORD remain in effect.\n\n';
+
+    out += renderTaskOrg('TASK ORGANIZATION — CHANGES');
+
+    // 1. Situation
+    const sitEnemy = v('f-sit-enemy');
+    const sitFriendly = v('f-sit-friendly');
+    out += '1. SITUATION — CHANGES\n';
+    if (sitEnemy)    out += '   a. Enemy:    ' + sitEnemy + '\n';
+    if (sitFriendly) out += '   b. Friendly: ' + sitFriendly + '\n';
+    if (!sitEnemy && !sitFriendly) out += '       NO CHANGE\n';
+    out += '\n';
+
+    // 2. Mission
+    const mission = v('f-mission');
+    out += '2. MISSION — CHANGES\n';
+    out += mission ? indent(mission) + '\n' : '       NO CHANGE\n';
+    out += '\n';
+
+    // 3. Execution
+    out += '3. EXECUTION — CHANGES\n';
+    const exeParas = [
+      subpara(1, 'Task Organization',       v('f-exe-taskorg')),
+      subpara(2, 'Scheme of Maneuver',      v('f-exe-scheme')),
+      subpara(3, 'Tasks to Subordinates',   v('f-exe-tasks')),
+      subpara(4, 'Coordinating Instructions', v('f-exe-coord')),
+    ];
+    const exeBlock = exeParas.filter(s => s).join('');
+    out += exeBlock || '       NO CHANGE\n';
+    out += '\n';
+
+    // 4. Service Support
+    out += '4. SERVICE SUPPORT — CHANGES\n';
+    const susParas = [
+      subpara(1, 'Logistics',       v('f-sus-log')),
+      subpara(2, 'Medical / CASEVAC', v('f-sus-med')),
+    ];
+    const susBlock = susParas.filter(s => s).join('');
+    out += susBlock || '       NO CHANGE\n';
+    out += '\n';
+
+    // 5. Command & Signal
+    out += '5. COMMAND & SIGNAL — CHANGES\n';
+    const csParas = [
+      subpara(1, 'Command', v('f-cs-command')),
+      subpara(2, 'Signal',  v('f-cs-signal')),
+    ];
+    const csBlock = csParas.filter(s => s).join('');
+    out += csBlock || '       NO CHANGE\n';
+
+    const ack = v('f-ack');
+    if (ack) out += '\nACKNOWLEDGE: ' + ack + '\n';
+
+    out += footerBlock();
+    return out;
+  }
+
+  const generators = {
+    opord: genOPORD,
+    conop: genCONOP,
+    warno: genWARNO,
+    frago: genFRAGO,
+  };
+
+  // ========== Buttons ==========
+  const outputEl = document.getElementById('output');
+  const classBar = document.getElementById('output-classification');
+
+  function generate() {
+    const text = generators[currentMode]();
+    outputEl.textContent = text;
+    classBar.textContent = CLASSIFICATION;
+  }
+
+  document.getElementById('generate-btn').addEventListener('click', generate);
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    if (!confirm('Clear all fields? This cannot be undone.')) return;
+    document.querySelectorAll('input[type="text"], input[type="date"], input[type="time"], textarea').forEach(el => {
+      el.value = '';
+    });
+    clearTaskOrgRows();
+    addTaskOrgRow();
+    outputEl.textContent = '';
+  });
+
+  // Toast helper
+  const toast = document.getElementById('toast');
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1600);
+  }
+
+  document.getElementById('copy-btn').addEventListener('click', async () => {
+    const text = outputEl.textContent;
+    if (!text) { showToast('Nothing to copy — click Generate first'); return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied to clipboard');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+      showToast('Copied');
+    }
+  });
+
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+  }
+
+  function currentFilename(ext) {
+    const op = v('op-name').replace(/[^A-Za-z0-9_-]+/g, '_') || 'order';
+    const modeTag = currentMode.toUpperCase();
+    return `${modeTag}_${op}.${ext}`;
+  }
+
+  document.getElementById('download-txt-btn').addEventListener('click', () => {
+    const text = outputEl.textContent;
+    if (!text) { showToast('Nothing to download — click Generate first'); return; }
+    download(currentFilename('txt'), text, 'text/plain');
+  });
+
+  document.getElementById('download-md-btn').addEventListener('click', () => {
+    const text = outputEl.textContent;
+    if (!text) { showToast('Nothing to download — click Generate first'); return; }
+    const md = '```\n' + text + '\n```\n';
+    download(currentFilename('md'), md, 'text/markdown');
+  });
+
+  document.getElementById('print-btn').addEventListener('click', () => {
+    const text = outputEl.textContent;
+    if (!text) { showToast('Nothing to print — click Generate first'); return; }
+    window.print();
+  });
+
+  // ========== Example loader (Bakersville scenario) ==========
+  const exampleData = {
+    // Header
+    'op-name': 'OP IRONHAND',
+    'order-ref': 'OPORD 26-003',
+    'issuing-unit': 'C Plt, B Coy, 1 LIR (Blueland)',
+    'dtg': '230500ZAPR26',
+    'reference': '1:50,000 Map Sheet BAKERSVILLE',
+
+    // OPORD — Situation
+    'o-enemy-composition': 'Redland light infantry coy (mechanized). Squad-sized element forward in BAKERSVILLE.',
+    'o-enemy-disposition': 'Main body vicinity grid north of BAKERSVILLE. Forward squad in urban area, dispersed OPs.',
+    'o-enemy-strength': 'Est. 8–12 soldiers forward; coy (80–100) in depth. Assessed small arms, one technical.',
+    'o-enemy-activities': 'Observed overwatch from rooftops. Technical movement near barn complex at 0400.',
+    'o-enemy-mlcoa': 'Hold OPs in BAKERSVILLE; report friendly movement; withdraw on contact.',
+    'o-enemy-mdcoa': 'Ambush friendly recce element using technical + GPMG, then reinforce from north.',
+    'o-friendly-higher': 'B Coy holds RAVENSVILLE to consolidate AO; intent to confirm/deny enemy in BAKERSVILLE.',
+    'o-friendly-left': 'A Plt — screen west approach to RAVENSVILLE.',
+    'o-friendly-right': 'B Plt — screen east approach to RAVENSVILLE.',
+    'o-friendly-forward': 'NIL.',
+    'o-friendly-rear': 'Coy HQ + CSS in RAVENSVILLE.',
+    'o-friendly-supporting': 'ISR support on request. Mortar section on call from Coy.',
+    'o-attachments': 'NIL.',
+
+    // OPORD — Mission (5 W's)
+    'o-m-who': 'C Plt',
+    'o-m-what': 'conducts Area Recce',
+    'o-m-when': 'NLT 231800ZAPR26',
+    'o-m-where': 'in and around BAKERSVILLE',
+    'o-m-why': 'i.o.t. confirm or deny enemy presence and enable Coy follow-on decisions',
+
+    // OPORD — Execution
+    'o-intent-purpose': 'Gather accurate intel on enemy composition and disposition in BAKERSVILLE.',
+    'o-intent-keytasks': 'Conduct area recce without decisive engagement; preserve combat power; transmit SPOTREP.',
+    'o-intent-endstate': 'C Plt has confirmed/denied enemy presence in BAKERSVILLE and returned to RAVENSVILLE with combat power intact.',
+    'o-scheme': 'PHASE 1 (Prep) 0500 — PCCs & orders\nPHASE 2 (Movement) 0600 — Depart to PP GULF; 0800 — Move via west then south to PP STREAM\nPHASE 3 (Actions on Obj) 1000 — Occupy ORP vic BAKERSVILLE; leaders recce; execute follow-on recce IAW Plt Comd\nPHASE 4 (Consolidation) 1800 — Transmit SPOTREP; await further orders',
+    'o-tasks': '1 Sect — Recce team North\n2 Sect — Recce team South\n3 Sect — ORP security & QRF\nPlt HQ — C2 at ORP',
+    'o-coord-pirs': 'Presence, size, equipment, disposition, intent of enemy; man-made / natural obstacles.',
+    'o-coord-timings': 'Step-off 0600. Actions on Obj 1000. Report 1800. Return NLT 2000.',
+    'o-coord-controls': 'PL GULF (move ctl), PL STREAM (last covered), ORP VIC BAKERSVILLE, RP CHECKMATE.',
+    'o-coord-roe': 'Engage only in self-defence or to break contact. No pre-emptive fires.',
+    'o-coord-contingency': 'If no report by 1900 — B Coy conducts advance to contact. If comms jammed/compromised — return to RAVENSVILLE immediately.',
+
+    // OPORD — Service Support
+    'o-log-ammo': 'Full combat load.',
+    'o-log-water': '4 L per soldier.',
+    'o-log-rations': '24 hr rations.',
+    'o-log-fuel': 'Radio batts x2 spare per CS.',
+    'o-log-resupply': 'Resupply on return to RAVENSVILLE. Emergency cache at PP GULF.',
+    'o-med-ccp': 'ORP vic BAKERSVILLE.',
+    'o-med-casevac': 'Stretcher team from 3 Sect. Evacuate via reverse route to RAVENSVILLE.',
+    'o-med-medevac': 'MEDEVAC 9-line to HHQ on Coy Ops freq.',
+    'o-med-cls': 'Team Medic per section. Plt Medic with main body.',
+
+    // OPORD — Command & Signal
+    'o-cmd-loc': 'Plt Comd with main body.',
+    'o-cmd-2ic': 'Plt Sgt with 3 Sect at ORP.',
+    'o-cmd-succession': 'Plt Sgt > 1 Sect Comd > 2 Sect Comd > 3 Sect Comd.',
+    'o-sig-callsigns': 'HHQ: CHECKMATE | Coy: BREAKER | Plt: BREAKER C | Obj: KING',
+    'o-sig-primary': 'VHF [INSERT]',
+    'o-sig-alt': 'HF [INSERT]',
+    'o-sig-pace': 'P-VHF / A-HF / C-Runner / E-Return to RAVENSVILLE',
+    'o-sig-codewords': 'THORN — technical confirmed; SPADE — enemy contact; ANVIL — compromise, withdraw.',
+    'o-endstate': 'C Plt has successfully gathered intel on enemy force composition at BAKERSVILLE and returned to RAVENSVILLE with combat power intact.',
+
+    // CONOP
+    'c-sit-enemy': 'Redland squad assessed in BAKERSVILLE; coy in depth to north.',
+    'c-sit-friendly': 'B Coy holds RAVENSVILLE; A & B Plt consolidating.',
+    'c-intent-purpose': 'Confirm/deny enemy presence in BAKERSVILLE.',
+    'c-intent-keytasks': 'Area recce without decisive engagement; preserve combat power.',
+    'c-intent-endstate': 'Enemy composition confirmed; Plt back in RAVENSVILLE.',
+    'c-m-who': 'C Plt',
+    'c-m-what': 'conducts Area Recce',
+    'c-m-when': 'NLT 231800ZAPR26',
+    'c-m-where': 'in and around BAKERSVILLE',
+    'c-m-why': 'to confirm enemy presence',
+    'c-scheme': '0500 — PCCs / orders\n0600 — Move to PP GULF\n0800 — Move west then south to PP STREAM\n1000 — ORP + leaders recce at BAKERSVILLE\n1800 — SPOTREP to HHQ',
+    'c-cont-comms': 'Return to RAVENSVILLE immediately.',
+    'c-cont-overdue': 'B Coy conducts advance to contact after 1900.',
+    'c-cont-compromise': 'Break contact on RV GULF; return via alt route.',
+    'c-cont-other': 'Weather abort if vis < 200 m.',
+    'c-sig-callsigns': 'HHQ: CHECKMATE | Plt: BREAKER C | Obj: KING',
+    'c-sig-primary': 'VHF [INSERT]',
+    'c-sig-alt': 'HF [INSERT]',
+    'c-sig-codewords': 'THORN / SPADE / ANVIL',
+    'c-endstate': 'C Plt has intel on enemy composition at BAKERSVILLE.',
+
+    // WARNO
+    'w-sit-enemy': 'Redland squad reported BAKERSVILLE.',
+    'w-sit-friendly': 'B Coy holds RAVENSVILLE.',
+    'w-mission': 'C Plt to conduct Area Recce of BAKERSVILLE (full OPORD to follow).',
+    'w-net': '230600ZAPR26',
+    'w-nlt': '231800ZAPR26',
+    'w-orders': '230500ZAPR26, Plt CP',
+    'w-rehearsal': '230430ZAPR26, Plt CP',
+    'w-uniform': 'Patrol order, full combat load.',
+    'w-equipment': 'Binos x2 per sect, thermal scope x1 per sect, spare radio batts x2.',
+    'w-taskorg': '3 sects + Plt HQ. No attachments.',
+    'w-spec-recce': 'Sect Comds confirm map study of BAKERSVILLE approach.',
+    'w-spec-rehearsal': 'Actions on, actions on ORP, compromise drill.',
+    'w-spec-logistics': '24 hr rations & 4 L water drawn by 0400.',
+    'w-spec-other': 'Comms check with HHQ at 0445.',
+    'w-ack': 'Acknowledge receipt NLT 230400ZAPR26.',
+
+    // FRAGO
+    'f-parent': 'OPORD 26-003 (OP IRONHAND)',
+    'f-number': 'FRAGO 01',
+    'f-sit-enemy': 'Additional ISR: Redland technical (pickup + GPMG) observed vic BAKERSVILLE BARN complex.',
+    'f-sit-friendly': '',
+    'f-mission': '',
+    'f-exe-taskorg': '',
+    'f-exe-scheme': '2 Sect establishes overwatch vic Hill 214 covering BAKERSVILLE BARN before close-in recce.',
+    'f-exe-tasks': '2 Sect — overwatch (no engagement unless compromised). Other tasks unchanged.',
+    'f-exe-coord': 'Code word "THORN" = technical confirmed & tracked.',
+    'f-sus-log': '',
+    'f-sus-med': '',
+    'f-cs-command': '',
+    'f-cs-signal': 'Add code word THORN.',
+    'f-ack': 'All subordinate CS acknowledge.',
+  };
+
+  const exampleTaskOrg = [
+    { name: 'C Plt HQ',          role: 'HQ Element',         comd: 'Lt WILSON',  notes: 'Plt Comd + Plt Sgt' },
+    { name: '2 Sect',             role: 'Main Effort',        comd: 'Cpl BAKER',  notes: 'Recce team South' },
+    { name: '1 Sect',             role: 'Supporting Effort',  comd: 'Cpl ADAMS',  notes: 'Recce team North' },
+    { name: '3 Sect',             role: 'Reserve',            comd: 'Cpl CARTER', notes: 'ORP security / QRF' },
+    { name: 'Pioneer Team (x2)',  role: 'Attachment',         comd: 'Spr JONES',  notes: 'Obstacle breach' },
+    { name: '81mm Mortar Sect',   role: 'In Direct Support',  comd: '',           notes: 'On call from Coy' },
+  ];
+
+  document.getElementById('load-example-btn').addEventListener('click', () => {
+    Object.entries(exampleData).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
+    });
+    // Rebuild task org rows from the example
+    clearTaskOrgRows();
+    exampleTaskOrg.forEach(u => addTaskOrgRow(u));
+    classBar.textContent = CLASSIFICATION;
+    showToast('Example loaded');
+  });
+
+  // Initialise classification banner
+  classBar.textContent = CLASSIFICATION;
+})();
+</script>
+
+</body>
+</html>
